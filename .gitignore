@@ -1,0 +1,24 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# Never commit WhatsApp data or exports
+*.db
+*.db-wal
+*.db-shm
+*.csv
+exports/
+store/
+.bridge-token
+config.toml
+
+# Never commit one person's own rules, notes or words
+cleanup-*
+CLAUDE.local.md
+personal-words.txt
+*.exe
