@@ -1,0 +1,226 @@
+diff --git a/whatsapp-bridge/auto_download_test.go b/whatsapp-bridge/auto_download_test.go
+index d3534e4..203f94b 100644
+--- a/whatsapp-bridge/auto_download_test.go
++++ b/whatsapp-bridge/auto_download_test.go
+@@ -62,12 +62,14 @@ func TestHandleMessage_AutomaticMediaControls(t *testing.T) {
+ 		{"disabled document", "false", "document", true, false, 0, 0},
+ 		{"disabled image and webhook", "false", "image", false, false, 0, 0},
+ 		{"disabled document and webhook", "false", "document", false, false, 0, 0},
+-		{"default image", "", "image", true, false, 1, 0},
++		// Read-only fork: an unset WHATSAPP_AUTO_DOWNLOAD_MEDIA means off.
++		{"default image is off", "", "image", true, false, 0, 0},
++		{"default document is off", "", "document", false, false, 0, 0},
+ 		{"enabled image", "true", "image", true, false, 1, 0},
+-		{"default document", "", "document", true, false, 1, 1},
+-		{"default image without webhook", "", "image", false, false, 1, 1},
+-		{"default document without webhook", "", "document", false, false, 1, 1},
+-		{"default failed image retry", "", "image", true, true, 2, 1},
++		{"enabled document", "true", "document", true, false, 1, 1},
++		{"enabled image without webhook", "true", "image", false, false, 1, 1},
++		{"enabled document without webhook", "true", "document", false, false, 1, 1},
++		{"enabled failed image retry", "true", "image", true, true, 2, 1},
+ 	} {
+ 		t.Run(tc.name, func(t *testing.T) {
+ 			t.Setenv("WHATSAPP_AUTO_DOWNLOAD_MEDIA", tc.setting)
+diff --git a/whatsapp-bridge/main.go b/whatsapp-bridge/main.go
+index de39ebd..d3b3171 100644
+--- a/whatsapp-bridge/main.go
++++ b/whatsapp-bridge/main.go
+@@ -47,7 +47,7 @@ var forwardSelfMessages = getEnvBool("FORWARD_SELF", true)
+ // automatically, including images for webhooks. A false value leaves media to
+ // on-demand /api/download calls. Read per call so tests can toggle it.
+ func autoDownloadMediaEnabled() bool {
+-	return getEnvBool("WHATSAPP_AUTO_DOWNLOAD_MEDIA", true)
++	return getEnvBool("WHATSAPP_AUTO_DOWNLOAD_MEDIA", false) // read-only fork: off unless set
+ }
+ 
+ // CLI flag: request a full history sync at pair time.
+@@ -2929,7 +2929,8 @@ func newManagedRESTMux(client *whatsmeow.Client, messageStore *MessageStore, por
+ 	})
+ }
+ func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, port int, token string, allowedMediaRoots []string, connection *connectionManager) {
+-	handler := newManagedRESTMux(client, messageStore, port, token, allowedMediaRoots, connection)
++	// Read-only fork: only allowlisted routes reach the mux (readonly_guard.go).
++	handler := readOnlyGuard(newManagedRESTMux(client, messageStore, port, token, allowedMediaRoots, connection))
+ 
+ 	// Start the server with proper timeouts. Bind to loopback so the bridge is
+ 	// not reachable from the LAN; MCP clients talk to it over localhost.
+diff --git a/whatsapp-bridge/readonly_guard.go b/whatsapp-bridge/readonly_guard.go
+new file mode 100644
+index 0000000..f7b9289
+--- /dev/null
++++ b/whatsapp-bridge/readonly_guard.go
+@@ -0,0 +1,59 @@
++package main
++
++import (
++	"net/http"
++	"strings"
++)
++
++// Read-only hardening (whatsapp-agent fork).
++//
++// The bridge's REST API can send messages, reactions, read receipts and
++// typing indicators. In read-only mode none of that may leave this machine,
++// so every request is checked against an allowlist BEFORE it reaches the
++// mux. Deny by default: a write route added upstream later stays blocked
++// until someone adds it here on purpose.
++//
++// Allowed:
++//
++//	/api/health               readiness probe
++//	/api/connection           connection state and pairing QR
++//	/api/connection/reconnect retry the saved session or request a new QR
++//	/api/history              ask your own phone for older history of one chat
++//	                          (a peer message to your primary device, never to a contact)
++//
++// Blocked (among anything else): /api/send, /api/react, /api/mark-read,
++// /api/typing, /api/download.
++var readOnlyAllowedRoutes = map[string]struct{}{
++	"/api/health":               {},
++	"/api/connection":           {},
++	"/api/connection/reconnect": {},
++	"/api/history":              {},
++}
++
++// readOnlyRouteAllowed reports whether a request may reach the bridge's mux.
++// It rejects any path that arrived with non-canonical escaping (RawPath set),
++// so an encoded variant cannot be routed differently from what is checked here.
++func readOnlyRouteAllowed(r *http.Request) bool {
++	if r.URL == nil || r.URL.RawPath != "" {
++		return false
++	}
++	p := r.URL.Path
++	if strings.Contains(p, "//") || strings.Contains(p, "/./") || strings.Contains(p, "/../") {
++		return false
++	}
++	_, ok := readOnlyAllowedRoutes[p]
++	return ok
++}
++
++// readOnlyGuard wraps the REST handler so only allowlisted routes are served.
++func readOnlyGuard(next http.Handler) http.Handler {
++	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		if !readOnlyRouteAllowed(r) {
++			w.Header().Set("Content-Type", "application/json")
++			w.WriteHeader(http.StatusForbidden)
++			_, _ = w.Write([]byte(`{"success":false,"message":"read-only bridge: route disabled"}`))
++			return
++		}
++		next.ServeHTTP(w, r)
++	})
++}
+diff --git a/whatsapp-bridge/readonly_guard_test.go b/whatsapp-bridge/readonly_guard_test.go
+new file mode 100644
+index 0000000..b39754a
+--- /dev/null
++++ b/whatsapp-bridge/readonly_guard_test.go
+@@ -0,0 +1,67 @@
++package main
++
++import (
++	"net/http"
++	"net/http/httptest"
++	"testing"
++)
++
++func TestReadOnlyGuardBlocksWriteRoutes(t *testing.T) {
++	reached := false
++	inner := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		reached = true
++		w.WriteHeader(http.StatusOK)
++	})
++	guard := readOnlyGuard(inner)
++
++	blocked := []string{
++		"/api/send",
++		"/api/react",
++		"/api/mark-read",
++		"/api/typing",
++		"/api/download",
++		"/api/send/",
++		"/api//send",
++		"/api/./send",
++		"/api/health/../send",
++		"/api/%73end",
++		"/api%2Fsend",
++		"/API/SEND",
++		"/",
++		"/api/new-upstream-write-route",
++	}
++	for _, target := range blocked {
++		reached = false
++		rec := httptest.NewRecorder()
++		guard.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, target, nil))
++		if rec.Code != http.StatusForbidden || reached {
++			t.Errorf("%s: got status %d, reached inner=%v; want 403 and not reached", target, rec.Code, reached)
++		}
++	}
++}
++
++func TestReadOnlyGuardAllowsReadRoutes(t *testing.T) {
++	for _, target := range []string{"/api/health", "/api/connection", "/api/connection/reconnect", "/api/history"} {
++		reached := false
++		inner := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++			reached = true
++			w.WriteHeader(http.StatusOK)
++		})
++		rec := httptest.NewRecorder()
++		readOnlyGuard(inner).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
++		if rec.Code != http.StatusOK || !reached {
++			t.Errorf("%s: got status %d, reached inner=%v; want 200 and reached", target, rec.Code, reached)
++		}
++	}
++}
++
++func TestReadOnlyDefaultsOff(t *testing.T) {
++	t.Setenv("WEBHOOK_ENABLED", "")
++	t.Setenv("WHATSAPP_AUTO_DOWNLOAD_MEDIA", "")
++	if webhooksEnabled() {
++		t.Error("webhooks must default to off in the read-only fork")
++	}
++	if autoDownloadMediaEnabled() {
++		t.Error("media auto-download must default to off in the read-only fork")
++	}
++}
+diff --git a/whatsapp-bridge/webhook.go b/whatsapp-bridge/webhook.go
+index 82e82bb..1195e6b 100644
+--- a/whatsapp-bridge/webhook.go
++++ b/whatsapp-bridge/webhook.go
+@@ -77,7 +77,7 @@ type WebhookPayload struct {
+ // separate from sendWebhookPayload so media callers can avoid their webhook-only
+ // file work when delivery is disabled.
+ func webhooksEnabled() bool {
+-	return getEnvBool("WEBHOOK_ENABLED", true)
++	return getEnvBool("WEBHOOK_ENABLED", false) // read-only fork: off unless set
+ }
+ 
+ // sendWebhookPayload marshals and POSTs a WebhookPayload to the configured webhook URL.
+diff --git a/whatsapp-bridge/webhook_test.go b/whatsapp-bridge/webhook_test.go
+index 9763764..e15baa4 100644
+--- a/whatsapp-bridge/webhook_test.go
++++ b/whatsapp-bridge/webhook_test.go
+@@ -78,9 +78,9 @@ func TestSendWebhookDisabledByEnv(t *testing.T) {
+ 	}
+ }
+ 
+-// TestSendWebhookEnabledByDefault guards the default: omitting WEBHOOK_ENABLED
+-// must leave delivery behavior exactly as it was before the flag existed.
+-func TestSendWebhookEnabledByDefault(t *testing.T) {
++// TestSendWebhookDisabledByDefault guards the read-only fork's default:
++// omitting WEBHOOK_ENABLED must not deliver anything.
++func TestSendWebhookDisabledByDefault(t *testing.T) {
+ 	unsetWebhookEnabled(t)
+ 	var received bool
+ 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+@@ -93,8 +93,8 @@ func TestSendWebhookEnabledByDefault(t *testing.T) {
+ 
+ 	SendWebhook("123@s.whatsapp.net", "hi", "123@s.whatsapp.net", false, "", "", "", nil, nil)
+ 
+-	if !received {
+-		t.Fatal("webhook was not delivered with WEBHOOK_ENABLED unset")
++	if received {
++		t.Fatal("webhook was delivered with WEBHOOK_ENABLED unset; the read-only fork defaults it off")
+ 	}
+ }
+ 
