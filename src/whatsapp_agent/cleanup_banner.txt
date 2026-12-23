@@ -1,0 +1,36 @@
+==============================================================================
+  WHATSAPP AGENT  -  please read before you install or start
+==============================================================================
+
+  WHAT IT DOES
+    Reads a copy of your WhatsApp chats on this computer, sorts them, and
+    tells you what can be deleted. It never sends, replies or marks as read.
+
+  RULES THAT ARE ALREADY SET
+    KEEP    orders, bills, bookings and payments
+    KEEP    services you used or complained about
+    KEEP    important documents (property, tax, ID, bank, payslips)
+    KEEP    family, friends, colleagues, and anything still open
+    DELETE  ads and broadcasts from businesses, at any age
+    DELETE  loan and sales offers you never answered (over 30 days old)
+    DELETE  old enquiries that never became an order
+    DELETE  things you sold, after 14 days without a message
+    ASK     everything else. You choose: keep, can delete, or decide later
+
+    If two rules clash, KEEP wins.
+    "Delete" is only a suggestion. Nothing is deleted until you say yes.
+
+  YOUR OWN RULES
+    You can add rules that are only for you, for example
+    "Always keep chats about Green School". They win over the rules above
+    and stay on this computer.
+
+  PRIVACY AND RISK
+    * Your chats are stored on this computer, NOT encrypted. Use it only on
+      your own computer and your own Windows account.
+    * When you ask an AI to sort chats, it reads their text. Links, numbers
+      and codes are masked first, but names and topics are not.
+    * It links to WhatsApp as an unofficial device. WhatsApp's terms do not
+      allow that, and there is a small risk that your number gets blocked.
+    * To stop: WhatsApp > Settings > Linked devices > log out the agent.
+==============================================================================

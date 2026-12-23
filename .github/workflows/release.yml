@@ -1,0 +1,27 @@
+# Push a tag such as v0.3.0 to build the setup package from source and publish it.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: bridge/source/go.mod
+          cache-dependency-path: bridge/source/go.sum
+      - name: Check that the tag is the version
+        run: |
+          $version = uv version --short
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "tag $env:GITHUB_REF_NAME, version $version" }
+      - run: uv run --locked pytest
+      - run: .\setup\build-package.ps1
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME dist/whatsapp-agent-setup.zip dist/whatsapp-agent-setup.zip.sha256 --verify-tag --generate-notes
