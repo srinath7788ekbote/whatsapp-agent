@@ -17,7 +17,7 @@ You talk to it through Claude, or any AI app that supports MCP.
 <a href="#the-rules-that-are-already-set"><img src="assets/readme/button-rules.svg" height="44" alt="See the rules"></a>
 <a href="#before-you-install"><img src="assets/readme/button-risks.svg" height="44" alt="Know the risks"></a>
 
-[Example](#how-a-clean-up-goes) · [Your own rules](#your-own-rules) · [Deleting](#deleting) · [Live ad watcher](#live-ad-watcher-trial) · [AI tools](#what-the-ai-can-use) · [Remove it](#remove-it) · [For developers](#for-developers)
+[Example](#how-a-clean-up-goes) · [Your own rules](#your-own-rules) · [Deleting](#deleting) · [Who waits for you](#who-waits-for-your-reply) · [Live ad watcher](#live-ad-watcher-trial) · [AI tools](#what-the-ai-can-use) · [Remove it](#remove-it) · [For developers](#for-developers)
 
 <br>
 
@@ -86,7 +86,7 @@ Nothing is deleted until you say yes to a list
 >
 > **AI:** Saved. Shall I remember "Always keep Meena, my tailor" as your own rule?
 
-Other things to ask: "Show my unread WhatsApp messages" (in Claude Code), "Who is this number?", "What rules do
+Other things to ask: "Who is waiting for my reply?", "Show my unread WhatsApp messages" (in Claude Code), "Who is this number?", "What rules do
 you use?"
 
 <br>
@@ -176,7 +176,7 @@ Tell the AI, and it saves the rule for you only, on your computer. Your rules wi
   been restricted for it, even for reading only. Decide this for your own number.
 - **Privacy:** your chats are stored on this computer without encryption, in `%LOCALAPPDATA%\whatsapp-agent`.
   When you ask the AI to sort them, it reads their text. Links, numbers and codes are masked first; names and
-  topics are not. If you start the [live ad watcher](#live-ad-watcher-trial), it sends the masked text of new messages
+  topics are not. When you ask who waits for your reply, that includes recent chats with saved contacts. If you start the [live ad watcher](#live-ad-watcher-trial), it sends the masked text of new messages
   from unsaved senders to Claude by itself.
 - **One person, one Windows account.** Each person installs it for themselves and scans their own QR code. Two
   accounts on one computer cannot run the bridge at the same time.
@@ -247,6 +247,30 @@ Then restart the bridge without `-AllowDelete`.
 
 <div align="center">
 
+<img src="assets/readme/icons/chat.svg" width="32" height="32" alt="">
+
+## Who waits for your reply
+
+</div>
+
+Ask *"Who is waiting for my reply?"* The AI looks at the last 7 days and lists the people who need something from you:
+
+> **Reply needed (2)**
+> - **Ravi**, yesterday: asks if you can meet on Sunday.
+> - **Plumber**, 2 days ago: wants your address.
+>
+> No reply needed: 14 chats.
+
+- It can write a reply in your style. After you say yes to the text, WhatsApp for Windows opens with it typed in.
+  **You press Send.** The AI cannot.
+- Drafts work for one person at a time. For a group, or a person whose number WhatsApp hides, you copy the text.
+- Of a group it reads only messages that mention you or answer you. Bank chats and one-time codes stay closed.
+- Say "Plumber needs no reply", and that chat stays off the list until a new message comes.
+
+<br>
+
+<div align="center">
+
 <img src="assets/readme/icons/clock.svg" width="32" height="32" alt="">
 
 ## Live ad watcher (trial)
@@ -308,11 +332,14 @@ chats a day.
 | `save_cleanup_notes` | Saves its summary, its suggestion or your decision on this computer |
 | `get_cleanup_questions` | The chats that need your input, grouped |
 | `add_personal_rule` | Saves a rule that you stated |
+| `get_pending_chats` | Copies new messages, then shows recent chats where the other side wrote last, masked, with saved contacts |
+| `settle_pending_chat` | Hides one of them until a new message comes, after you said it needs no reply |
+| `open_draft` | Opens one chat in WhatsApp with your approved text typed in. You press Send |
 | `overview`, `list_chats`, `get_delete_candidates` | Counts and lists, without message text |
 | `get_review_sample`, `record_review_verdict` | A masked sample of one unclear chat, and a suggestion for it |
 | `get_style_profile`, `get_festival_examples` | How you write, and greetings with your replies |
 
-None of them can reach WhatsApp.
+None of them can send, delete or change anything in WhatsApp.
 
 <br>
 

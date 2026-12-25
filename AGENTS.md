@@ -38,6 +38,12 @@ decide later.
 Start `whatsapp-agent cleanup watch` only when the user asks for it, and first tell them that it sends new messages from
 unsaved senders to Claude, masked. It deletes nothing. Save `watch-answer` only for an answer the user gave.
 
+## Who waits for a reply
+
+`get_pending_chats` reads recent chats with saved contacts too, so call it only when the user asks who waits for them,
+or in a summary they set up. Show a draft in chat first. Call `open_draft` only after a yes to that exact text; the
+user presses Send.
+
 ## Never
 
 - Never delete, send or mark anything without the user's yes to that exact list. Never use the bridge's HTTP API.

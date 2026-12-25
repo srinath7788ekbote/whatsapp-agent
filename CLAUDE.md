@@ -10,6 +10,7 @@ This file is for changing the code. The owner's own notes are in `CLAUDE.local.m
 | 3. Live ad watcher: one-week trial that judges and lists, deletes nothing | built |
 | Live ad watcher that deletes | not built; needs the owner's yes after the trial |
 | Sorting chats into WhatsApp lists | built: plan and fill; automatic with `-ListAuto`, off by default |
+| Who waits for a reply, and drafts that the owner sends by hand | built |
 | Festival replies (draft first) | not built |
 
 ## Keep everything in step (every change, every phase)
@@ -48,15 +49,20 @@ still true, so read those yourself.
 - `watch.py` must not be able to delete or call the bridge. Fixed rules only protect; Claude runs without tools, and
   its answer alone never deletes a chat or saves a rule.
 - The bridge databases are opened only through `bridge_source.connect_readonly` (mode=ro + query_only).
-- `server.py` exposes read tools only. `tests/test_server_and_cli.py::test_mcp_exposes_only_read_tools`
+- `pending.py` reads chats with saved contacts, because the owner asked for it: masked, recent, only where the other side
+  wrote last. Of a group it shows only messages addressed to the owner. Protected chats are named, never read, and
+  messages about one-time codes are hidden. It never talks to the bridge.
+- `open_draft` only opens `whatsapp://send` on this computer, after a yes to the exact text. The owner presses Send. Never
+  use a web address for it, and never add a way to press Send.
+- `server.py` exposes no tool that sends or deletes. `tests/test_server_and_cli.py::test_mcp_exposes_only_read_tools`
   pins the tool list; adding a tool means updating that test on purpose.
 - A Claude suggestion (`record_review_verdict`) only applies to review-bucket chats and only to
   delete or keep. User decisions always win.
-- `get_review_sample` is refused for keep, protected and ignore chats, so Claude never reads a
+- `get_review_sample` is refused for keep, protected and ignore chats, so the clean-up never reads a
   sample of a family or bank chat. (Redacted festival greetings and your own messages do reach it.)
 - Clean-up rules have two homes. `cleanup_guide.md` holds the rules that fit everybody and must not name a
   person, place or company the user deals with. One person's own rules live in `cleanup-rules.txt` in
-  their data folder. The MCP server may read unsaved one-to-one chats (redacted, never saved, protected or
+  their data folder. For the clean-up the MCP server may read unsaved one-to-one chats (redacted, never saved, protected or
   group chats), save notes and add a personal rule, all local. It never offers deletion.
 - Style profiles use only `from_me = 1` messages. Anything shown to Claude from other people is redacted.
 - The bridge patch is deny-by-default: new upstream routes stay blocked until added to the allowlist.

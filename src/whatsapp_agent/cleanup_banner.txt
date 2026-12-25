@@ -5,6 +5,8 @@
   WHAT IT DOES
     Reads a copy of your WhatsApp chats on this computer, sorts them, and
     tells you what can be deleted. It never sends, replies or marks as read.
+    It can tell you who waits for your answer and open a draft in WhatsApp.
+    Only you can press Send.
 
   RULES THAT ARE ALREADY SET
     KEEP    orders, bills, bookings and payments
@@ -30,6 +32,9 @@
       your own computer and your own Windows account.
     * When you ask an AI to sort chats, it reads their text. Links, numbers
       and codes are masked first, but names and topics are not.
+    * When you ask who waits for your answer, it also reads recent chats with
+      saved contacts, and group messages addressed to you, masked. Banks and
+      one-time codes stay closed.
     * The live ad watcher is off until you start it. It then sends new
       messages from unsaved senders to Claude, masked in the same way.
       It is a one-week trial that only makes a list and deletes nothing.

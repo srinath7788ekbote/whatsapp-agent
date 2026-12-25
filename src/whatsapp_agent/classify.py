@@ -54,23 +54,26 @@ class Verdict:
 
 
 def _contact_index(store: Store) -> tuple[dict[str, dict], dict[str, str]]:
+    """One contact entry for each phone number, and the LID -> phone map.
+
+    A person can have a row for each of their ids with the name on only one of them.
+    """
+    lid_map = {r["lid"]: r["pn"] for r in store.conn.execute("SELECT lid, pn FROM lid_map")}
     contacts: dict[str, dict] = {}
     for row in store.conn.execute("SELECT * FROM contacts"):
-        user = row["user"] or jid_user(row["jid"])
-        current = contacts.get(user)
-        if current is None or (row["full_name"] and not current.get("full_name")):
-            contacts[user] = dict(row)
-    lid_map = {r["lid"]: r["pn"] for r in store.conn.execute("SELECT lid, pn FROM lid_map")}
+        entry = contacts.setdefault(lid_map.get(row["user"], row["user"]), {})
+        for key in row.keys():  # noqa: SIM118 - a sqlite3.Row iterates over its values
+            entry[key] = entry.get(key) or row[key]
     return contacts, lid_map
 
 
 def _lookup_contact(
     jid: str, contacts: dict[str, dict], lid_map: dict[str, str]
 ) -> tuple[dict | None, str]:
-    """Contact row and the phone-number user for a chat JID (LIDs resolved)."""
+    """Contact entry and the phone-number user for a chat JID (LIDs resolved)."""
     user = jid_user(jid)
     phone = lid_map.get(user, user) if jid_server(jid) == "lid" else user
-    return contacts.get(phone) or contacts.get(user), phone
+    return contacts.get(phone), phone
 
 
 def build_features(store: Store, cfg: Config) -> list[ChatFeatures]:

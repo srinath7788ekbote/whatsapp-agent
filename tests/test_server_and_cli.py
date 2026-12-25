@@ -20,6 +20,9 @@ EXPECTED_TOOLS = {
     "save_cleanup_notes",
     "get_cleanup_questions",
     "add_personal_rule",
+    "get_pending_chats",
+    "settle_pending_chat",
+    "open_draft",
 }
 
 
