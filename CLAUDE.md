@@ -11,6 +11,8 @@ This file is for changing the code. The owner's own notes are in `CLAUDE.local.m
 | Live ad watcher that deletes | not built; needs the owner's yes after the trial |
 | Sorting chats into WhatsApp lists | built: plan and fill; automatic with `-ListAuto`, off by default |
 | Who waits for a reply, and drafts that the owner sends by hand | built |
+| Live alerts: a pop-up when a chat waits for the owner, with a reply to choose | built, off until started |
+| Sending one approved text to one saved contact | built, one message for each start of the bridge |
 | Festival replies (draft first) | not built |
 
 ## Keep everything in step (every change, every phase)
@@ -37,6 +39,10 @@ still true, so read those yourself.
 - Nothing in `src/whatsapp_agent` may send, react, mark read, archive or delete anything in WhatsApp,
   or call the bridge's HTTP API, with two exceptions: `cli.probe_write_route`, which only issues a GET,
   and `delete_chats.py`, which only calls `POST /api/delete-chat`.
+- Sending (asked for by the owner on 2026-12-25) is one text to one saved contact for each yes to that person and exact
+  text. `send_message.py` only writes the approval; the bridge sends it once with `run-bridge.ps1 -SendApproved` and stops
+  (`send_message.go`). The approval is removed before the message leaves and lasts five minutes. At most 10 a day, never a
+  group, no retry after an unclear result. No HTTP route, no MCP tool, never from `alerts.py`, and `/api/send` stays blocked.
 - Deletion covers only chats from a list the owner approved in chat, never saved contacts, groups or
   protected chats, except single chats the owner named, passed as `-DeleteExceptions` for one bridge run. It runs in batches of 5 with a minute between them and stops at the first error.
   The bridge refuses it unless started with `run-bridge.ps1 -AllowDelete`. Never expose it as an MCP tool.
@@ -53,7 +59,12 @@ still true, so read those yourself.
   wrote last. Of a group it shows only messages addressed to the owner. Protected chats are named, never read, and
   messages about one-time codes are hidden. It never talks to the bridge.
 - `open_draft` only opens `whatsapp://send` on this computer, after a yes to the exact text. The owner presses Send. Never
-  use a web address for it, and never add a way to press Send.
+  use a web address for it, and never add a way to press Send there.
+- `alerts.py` follows the same rules as `pending.py` and only shows a pop-up. Claude gets no tools there. A button may only
+  hold a `whatsapp://send` address built by `pending.draft_url`, or open the chat without text; the pop-up shows the
+  whole reply, and every text in it is escaped. It never sends, settles a chat or saves a rule.
+  It learns only from messages the owner sent themselves after an alert in a one-to-one chat, never from other people's
+  text, and leaves out an answer that `clean()` would mask. The owner can list and remove what it learned.
 - `server.py` exposes no tool that sends or deletes. `tests/test_server_and_cli.py::test_mcp_exposes_only_read_tools`
   pins the tool list; adding a tool means updating that test on purpose.
 - A Claude suggestion (`record_review_verdict`) only applies to review-bucket chats and only to
@@ -77,5 +88,5 @@ still true, so read those yourself.
 
 ## Planned: festival replies
 
-Draft-first festival replies: drafter has no send capability; approval path is the only sender;
+Build on `send_message.py`, and ask the owner about the limits first. Draft-first festival replies: drafter has no send capability; approval path is the only sender;
 rate limit 10–15/hour with 2–10 minute gaps; saved contacts who wrote first; groups off by default.

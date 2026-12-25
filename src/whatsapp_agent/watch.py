@@ -119,14 +119,16 @@ class Judgement:
 Judge = Callable[[dict[str, Any]], Judgement]
 
 
-def ask_claude(data: dict[str, Any], model: str = "haiku") -> Judgement:
-    """Let Claude Code judge one chat: no tools, no settings, no saved session."""
+def run_claude(
+    system: str, schema: dict[str, Any], data: dict[str, Any], model: str
+) -> tuple[dict[str, Any], int]:
+    """Ask Claude Code one thing: no tools, no settings, no saved session. Gives answer and tokens."""
     claude = shutil.which("claude")
     if not claude:
         raise JudgeUnavailable("Claude Code is not installed on this computer")
     command = [claude, "-p", "--model", model, "--safe-mode", "--tools", "", "--strict-mcp-config"]
     command += ["--no-session-persistence", "--output-format", "json"]
-    command += ["--system-prompt", PROMPT, "--json-schema", json.dumps(SCHEMA)]
+    command += ["--system-prompt", system, "--json-schema", json.dumps(schema)]
     env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
     try:
         done = subprocess.run(
@@ -142,12 +144,20 @@ def ask_claude(data: dict[str, Any], model: str = "haiku") -> Judgement:
         answer = json.loads(done.stdout)
         found = answer["structured_output"]
         usage = answer.get("usage", {})
-        if answer.get("is_error") or found["kind"] not in KINDS:
+        if answer.get("is_error") or not set(schema["required"]) <= set(found):
             raise JudgeUnavailable("Claude did not give a valid answer")
         tokens = sum(v for k, v in usage.items() if k.endswith("_tokens") and isinstance(v, int))
-        return Judgement(found["kind"], clean(found["reason"])[:300], tokens)
+        return found, tokens
     except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError) as exc:
         raise JudgeUnavailable(f"no answer from Claude ({type(exc).__name__})") from exc
+
+
+def ask_claude(data: dict[str, Any], model: str = "haiku") -> Judgement:
+    """Let Claude judge one chat."""
+    found, tokens = run_claude(PROMPT, SCHEMA, data, model)
+    if found["kind"] not in KINDS:
+        raise JudgeUnavailable("Claude did not give a valid answer")
+    return Judgement(found["kind"], clean(found["reason"])[:300], tokens)
 
 
 # ------------------------------------------------------------------ state

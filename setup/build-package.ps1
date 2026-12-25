@@ -20,7 +20,7 @@ New-Item -ItemType Directory -Force -Path "$out\src\whatsapp_agent", "$out\bridg
 Copy-Item "$root\src\whatsapp_agent\*" "$out\src\whatsapp_agent" -Include *.py, *.md, *.txt
 Copy-Item "$root\pyproject.toml", "$root\uv.lock", "$root\README.md", "$root\LICENSE", "$root\install.ps1", "$root\start.ps1", "$root\AGENTS.md" $out
 Copy-Item "$root\AGENTS.md" "$out\CLAUDE.md"
-Copy-Item "$root\bridge\run-bridge.ps1", "$root\bridge\readonly-hardening.patch" "$out\bridge"
+Copy-Item "$root\bridge\run-bridge.ps1", "$root\bridge\send-message.ps1", "$root\bridge\readonly-hardening.patch" "$out\bridge"
 Copy-Item "$BridgeSource\*" "$out\bridge\source" -Include *.go, go.mod, go.sum
 Copy-Item "$root\bridge\LICENSE" "$out\bridge\LICENSE"
 

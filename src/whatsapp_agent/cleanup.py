@@ -664,12 +664,20 @@ def main(argv: list[str], cfg: Config) -> int:
     delete.add_argument("--limit", type=int, default=5)
     delete.add_argument("--skip", action="append", default=[], help="leave out this profile name")
     delete.add_argument("--yes", action="store_true", help="really delete; needs the user's yes")
+    send = sub.add_parser("send", help="approve one text, read from the input, to a saved contact")
+    send.add_argument("--chat", required=True, help="the chat id of the person the user named")
+    send.add_argument("--yes", action="store_true", help="approve it; needs the user's yes")
     live = sub.add_parser("watch", help="one-week trial: judge new messages live, delete nothing")
     live.add_argument("--once", action="store_true", help="check one time and stop")
     sub.add_parser("watch-report", help="what the watcher would delete, keep or ask")
     reply = sub.add_parser("watch-answer", help="save the user's answer about one sender")
     reply.add_argument("id")
     reply.add_argument("choice", choices=("keep", "ads can go"))
+    live_alerts = sub.add_parser("alerts", help="pop up when somebody waits for your reply")
+    live_alerts.add_argument("--once", action="store_true", help="look one time and stop")
+    sub.add_parser("replies", help="your own answers that the alerts remember")
+    forget = sub.add_parser("replies-forget", help="remove one of them")
+    forget.add_argument("number", type=int, help="its number in the list")
     sub.add_parser("lists", help="plan who goes into the WhatsApp lists Orders, Saved, Unknown")
     place = sub.add_parser("lists-set", help="put one chat into the list the user named")
     place.add_argument("id")
@@ -684,7 +692,7 @@ def main(argv: list[str], cfg: Config) -> int:
         print(guide_text())
         print_rules(cfg)
         return 0
-    from . import lists, watch  # both import this module
+    from . import alerts, lists, send_message, watch  # they import this module
 
     try:
         if args.cmd == "watch":
@@ -693,6 +701,17 @@ def main(argv: list[str], cfg: Config) -> int:
             except KeyboardInterrupt:
                 print("Stopped. Start it again to carry on; the end date stays.")
                 return 0
+        if args.cmd == "alerts":
+            try:
+                return alerts.run(cfg, args.once)
+            except KeyboardInterrupt:
+                return 0
+        if args.cmd == "replies":
+            alerts.show_replies(cfg)
+            return 0
+        if args.cmd == "replies-forget":
+            alerts.forget_reply(cfg, args.number)
+            return 0
         if args.cmd == "lists-watch":
             try:
                 return lists.watch_lists(cfg, args.once)
@@ -705,7 +724,9 @@ def main(argv: list[str], cfg: Config) -> int:
             print("\n".join(f"- {r}" for r in add_rule(cfg, args.text)))
             return 0
         with Store(cfg.store_path) as store:
-            if args.cmd == "status":
+            if args.cmd == "send":
+                send_message.command(cfg, store, args.chat, sys.stdin.read(), args.yes)
+            elif args.cmd == "status":
                 cmd_status(cfg, store)
             elif args.cmd == "questions":
                 print(json.dumps(questions(cfg, store), ensure_ascii=False, indent=1))

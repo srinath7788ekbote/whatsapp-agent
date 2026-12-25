@@ -75,7 +75,7 @@ def test_setup_package_is_current():
     want |= {n: ROOT / n for n in ("README.md", "LICENSE", "pyproject.toml", "uv.lock")}
     want |= {n: ROOT / n for n in ("install.ps1", "start.ps1", "AGENTS.md")}
     want |= {"CLAUDE.md": ROOT / "AGENTS.md"}
-    want |= {"bridge/run-bridge.ps1": ROOT / "bridge/run-bridge.ps1"}
+    want |= {f"bridge/{n}": ROOT / "bridge" / n for n in ("run-bridge.ps1", "send-message.ps1")}
     want |= {f"bridge/source/{p.name}": p for p in (ROOT / "bridge/source").glob("*.go")}
     with zipfile.ZipFile(package) as z:
         packed = {n.replace("\\", "/"): z.read(n) for n in z.namelist()}

@@ -17,7 +17,7 @@ You talk to it through Claude, or any AI app that supports MCP.
 <a href="#the-rules-that-are-already-set"><img src="assets/readme/button-rules.svg" height="44" alt="See the rules"></a>
 <a href="#before-you-install"><img src="assets/readme/button-risks.svg" height="44" alt="Know the risks"></a>
 
-[Example](#how-a-clean-up-goes) · [Your own rules](#your-own-rules) · [Deleting](#deleting) · [Who waits for you](#who-waits-for-your-reply) · [Live ad watcher](#live-ad-watcher-trial) · [AI tools](#what-the-ai-can-use) · [Remove it](#remove-it) · [For developers](#for-developers)
+[Example](#how-a-clean-up-goes) · [Your own rules](#your-own-rules) · [Deleting](#deleting) · [Who waits for you](#who-waits-for-your-reply) · [Live alerts](#live-alerts) · [Sending](#send-one-message) · [Live ad watcher](#live-ad-watcher-trial) · [AI tools](#what-the-ai-can-use) · [Remove it](#remove-it) · [For developers](#for-developers)
 
 <br>
 
@@ -47,8 +47,8 @@ Your chats are stored here. The AI you use reads their masked text
 </td>
 <td align="center" width="33%">
 <img src="assets/readme/icons/mute.svg" width="36" height="36" alt=""><br>
-<b>Never writes</b><br>
-It does not send, reply or mark anything as read
+<b>Silent by itself</b><br>
+A message goes out only after your yes to the person and the exact text
 </td>
 <td align="center" width="33%">
 <img src="assets/readme/icons/lock.svg" width="36" height="36" alt=""><br>
@@ -177,7 +177,8 @@ Tell the AI, and it saves the rule for you only, on your computer. Your rules wi
 - **Privacy:** your chats are stored on this computer without encryption, in `%LOCALAPPDATA%\whatsapp-agent`.
   When you ask the AI to sort them, it reads their text. Links, numbers and codes are masked first; names and
   topics are not. When you ask who waits for your reply, that includes recent chats with saved contacts. If you start the [live ad watcher](#live-ad-watcher-trial), it sends the masked text of new messages
-  from unsaved senders to Claude by itself.
+  from unsaved senders to Claude by itself. If you start [live alerts](#live-alerts), they do the same for chats you left
+  unanswered, saved contacts included.
 - **One person, one Windows account.** Each person installs it for themselves and scans their own QR code. Two
   accounts on one computer cannot run the bridge at the same time.
 
@@ -262,10 +263,70 @@ Ask *"Who is waiting for my reply?"* The AI looks at the last 7 days and lists t
 > No reply needed: 14 chats.
 
 - It can write a reply in your style. After you say yes to the text, WhatsApp for Windows opens with it typed in.
-  **You press Send.** The AI cannot.
+  **You press Send.**
 - Drafts work for one person at a time. For a group, or a person whose number WhatsApp hides, you copy the text.
 - Of a group it reads only messages that mention you or answer you. Bank chats and one-time codes stay closed.
 - Say "Plumber needs no reply", and that chat stays off the list until a new message comes.
+
+<br>
+
+<div align="center">
+
+<img src="assets/readme/icons/chat.svg" width="32" height="32" alt="">
+
+## Live alerts
+
+</div>
+
+Optional, and off until you start it. When you have not answered somebody for 15 minutes, a Windows pop-up tells you what
+they want and offers a reply:
+
+> **Hey Asha, Ravi needs a reply**<br>
+> He asks if you can join the trip on Sunday.<br>
+> Shall I reply: "Yes, count me in" or "Sorry, not this time"?<br>
+> `Say yes` `Say no` `Write my own` `Not now`
+
+Click an answer, and WhatsApp for Windows opens with it typed in. **You press Send.** `Write my own` opens the chat empty.
+
+**It learns from you.** After an alert it remembers what you really answered, also when you typed it on your phone. Next
+time somebody wants something similar, it offers your own words first. Start it with:
+
+```powershell
+uv --directory "$HOME\whatsapp-agent" run --no-dev whatsapp-agent cleanup alerts
+```
+
+- Leave that window and the bridge open. It needs Claude Code on this computer.
+- Ads, bank chats, one-time codes and group messages for somebody else never reach Claude. The rest is masked first, and
+  Claude gets no tools, so a message cannot make it do anything.
+- A reply with a link or masked text is not offered. For a group you get the alert without a reply.
+- Your last 200 answers stay on this computer, and up to 20 of them go to Claude with a new chat. Answers in groups,
+  over 100 characters, or with a link, a number or a code are not remembered.
+- See them with `... whatsapp-agent cleanup replies`, and remove one with `... whatsapp-agent cleanup replies-forget 3`.
+- It is quiet from 22:00 to 8:00. What came at night comes in the morning.
+- The pop-up shows a name and what the person wants. Turn on "Do not disturb" in Windows before you share your screen.
+- It uses your Claude plan, about 3,000 to 5,000 tokens for each chat, and at most 20 chats a day.
+
+<br>
+
+<div align="center">
+
+<img src="assets/readme/icons/chat.svg" width="32" height="32" alt="">
+
+## Send one message
+
+</div>
+
+In Claude Code you can say *"Send 'Reaching by 6' to Ravi"*, also from your phone while the computer is on. It shows the
+name and the text first, and sends only with `-Yes`:
+
+```powershell
+& "$HOME\whatsapp-agent\bridge\send-message.ps1" -Chat CHAT_ID -Text "Reaching by 6" -Yes
+```
+
+- One message to one person for each yes, at most 10 a day. Only text, and only to a contact you saved. No groups.
+- The bridge restarts for it, sends that one message, and goes back to read-only. That takes about half a minute.
+- If the result is not clear, it does not try again. Check your phone first.
+- **Risk:** WhatsApp does not allow unofficial apps, and sending is more likely to get a number restricted than reading.
 
 <br>
 

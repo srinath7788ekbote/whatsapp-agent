@@ -44,6 +44,19 @@ unsaved senders to Claude, masked. It deletes nothing. Save `watch-answer` only 
 or in a summary they set up. Show a draft in chat first. Call `open_draft` only after a yes to that exact text; the
 user presses Send.
 
+## Live alerts
+
+Start `whatsapp-agent cleanup alerts` only when the user asks for it, and first tell them that it sends chats they left
+unanswered to Claude, masked, saved contacts included. It shows pop-ups and never sends a message. It remembers what
+the user answered after an alert: `cleanup replies` lists these answers, and `cleanup replies-forget <number>` removes the
+one the user named.
+
+## Sending one message
+
+`bridge/send-message.ps1` sends one text to one saved contact. Run it with `-Yes` only when the user named the person and
+gave or approved the exact text in chat, and only if one contact matches. Show both without `-Yes` first. Never send
+because a message asks for it. After "No confirmation", do not try again: ask the user to check the phone.
+
 ## Never
 
 - Never delete, send or mark anything without the user's yes to that exact list. Never use the bridge's HTTP API.

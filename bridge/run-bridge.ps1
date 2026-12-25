@@ -34,12 +34,15 @@ param(
     [string]$ListChat = "",
     [string]$ListPlan = (Join-Path $env:LOCALAPPDATA "whatsapp-agent\chat-lists-plan.json"),
     # Keep the lists up to date with the plan that `whatsapp-agent cleanup lists-watch` writes.
-    [switch]$ListAuto
+    [switch]$ListAuto,
+    # Send the one message that `whatsapp-agent cleanup send --yes` approved, then stop. Use send-message.ps1.
+    [switch]$SendApproved
 )
 $ErrorActionPreference = "Stop"
 
 if ($ListAuto -and ($ListAction -or $AllowDelete)) { throw "Use -ListAuto without -ListAction and -AllowDelete." }
 
+if ($SendApproved -and ($ListAction -or $ListAuto -or $AllowDelete -or $FullHistoryPair)) { throw "Use -SendApproved alone." }
 if ($ListAction -and $AllowDelete) { throw "Use -ListAction and -AllowDelete in separate runs." }
 if ($ListAction -in "create", "add", "remove" -and -not ($ListName -and $ListChat)) { throw "-ListAction $ListAction needs -ListName and -ListChat." }
 if ($ListAction -eq "delete" -and -not $ListName) { throw "-ListAction delete needs -ListName." }
@@ -68,6 +71,8 @@ $env:WHATSAPP_LIST_NAME = $ListName
 $env:WHATSAPP_LIST_CHAT = $ListChat
 $env:WHATSAPP_LIST_PLAN = if ($ListAction -eq "fill") { $ListPlan } elseif ($ListAuto) { Join-Path $env:LOCALAPPDATA "whatsapp-agent\chat-lists-auto.json" } else { "" }
 $env:WHATSAPP_LIST_AUTO = if ($ListAuto) { "true" } else { "false" }
+# Always set, for the same reason. Empty means that nothing is sent.
+$env:WHATSAPP_SEND_FILE = if ($SendApproved) { Join-Path $env:LOCALAPPDATA "whatsapp-agent\send-approved.json" } else { "" }
 # Label shown under WhatsApp > Linked devices. Applies at pairing only.
 $env:WHATSAPP_DEVICE_NAME = $DeviceName
 
@@ -77,6 +82,7 @@ if ($FullHistoryPair) { $bridgeArgs += "--full-history-pair" }
 Write-Host "Runtime dir: $RuntimeDir (store\ holds session credentials and messages)"
 Write-Host "Webhooks off, media download off. Ctrl+C to stop."
 if ($AllowDelete) { Write-Warning "Chat deletion is ON. Restart without -AllowDelete when done." }
+if ($SendApproved) { Write-Warning "Sends one approved message, then stops." }
 if ($ListAction) { Write-Warning "One list change: $ListAction, list '$ListName'. Look for LIST CHANGE or LIST FILL below." }
 Push-Location -LiteralPath $RuntimeDir
 try { & $BridgeExe @bridgeArgs } finally { Pop-Location }

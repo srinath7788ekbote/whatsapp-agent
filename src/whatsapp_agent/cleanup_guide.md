@@ -78,8 +78,15 @@ the other side wrote last, saved contacts included.
 - A "thanks", an ad or a notice needs no answer. Give only the count of these.
 - If `up_to_date` is false or the newest message is over a day old, say so first.
 - When the user says that somebody needs no answer, call `settle_pending_chat`.
+- To send a text the user gave, for example from their phone, follow "Sending one message" in `AGENTS.md`. It needs a
+  shell on the computer. Without one, offer a draft.
 - Offer a draft, written with `get_style_profile`. Show the exact text and ask. Only after a yes to that text call
   `open_draft`. Never say it was sent: the user presses Send in WhatsApp.
+
+Only if the user asks for live alerts: `whatsapp-agent cleanup alerts` shows a Windows pop-up when a chat stays
+unanswered for 15 minutes, with a reply to choose. It sends that chat to Claude, masked, and never sends a message.
+It remembers what the user answered after an alert and offers it again when it fits. `cleanup replies` lists these
+answers. If the user does not want one, remove it with `cleanup replies-forget <number>`.
 
 ## Safety
 

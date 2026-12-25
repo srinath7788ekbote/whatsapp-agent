@@ -3289,6 +3289,8 @@ func main() {
 	// Create a channel to keep the main goroutine alive
 	exitChan := make(chan os.Signal, 1)
 	signal.Notify(exitChan, syscall.SIGINT, syscall.SIGTERM)
+	// Does nothing unless the owner approved one message (see send_message.go).
+	go runApprovedSend(client, messageStore, logger, func() { exitChan <- syscall.SIGTERM })
 
 	fmt.Println("REST server is running. Press Ctrl+C to disconnect and exit.")
 
