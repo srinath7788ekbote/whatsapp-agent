@@ -7,6 +7,9 @@ This file is for changing the code. The owner's own notes are in `CLAUDE.local.m
 | --- | --- |
 | 1. Read-only copy, sorting, style profile, MCP server | built |
 | 2. Approved deletion in batches; common rules, questions and personal rules; setup package | built |
+| 3. Live ad watcher: one-week trial that judges and lists, deletes nothing | built |
+| Live ad watcher that deletes | not built; needs the owner's yes after the trial |
+| Sorting chats into WhatsApp lists | built: plan and fill; automatic with `-ListAuto`, off by default |
 | Festival replies (draft first) | not built |
 
 ## Keep everything in step (every change, every phase)
@@ -36,6 +39,14 @@ still true, so read those yourself.
 - Deletion covers only chats from a list the owner approved in chat, never saved contacts, groups or
   protected chats, except single chats the owner named, passed as `-DeleteExceptions` for one bridge run. It runs in batches of 5 with a minute between them and stops at the first error.
   The bridge refuses it unless started with `run-bridge.ps1 -AllowDelete`. Never expose it as an MCP tool.
+- The bridge may make or delete one list, or change one chat in one list, per start, only with `run-bridge.ps1 -ListAction` and only for the list
+  and chat the owner named (`chat_list.go`). `fill` adds the chats of the plan that `lists.py` wrote and the owner
+  approved, 20 at a time, and stops at the first error; it never takes a chat out.
+  `-ListAuto` (`chat_list_auto.go`) applies changes of the plan that `lists-watch` writes. It only moves chats between
+  the planned lists, leaves the owner's own changes and deleted lists alone, never runs with `-AllowDelete`, and stops at
+  a refused change or when more than 20 chats would move at once. It has no HTTP route, and `readonly_guard.go` stays as it is.
+- `watch.py` must not be able to delete or call the bridge. Fixed rules only protect; Claude runs without tools, and
+  its answer alone never deletes a chat or saves a rule.
 - The bridge databases are opened only through `bridge_source.connect_readonly` (mode=ro + query_only).
 - `server.py` exposes read tools only. `tests/test_server_and_cli.py::test_mcp_exposes_only_read_tools`
   pins the tool list; adding a tool means updating that test on purpose.

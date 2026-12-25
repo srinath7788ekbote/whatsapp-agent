@@ -66,6 +66,8 @@ type DeleteChatRequest struct {
 	LastMessageID string `json:"last_message_id"`
 }
 
+var errOwnChat = errors.New("this is your own chat")
+
 // deleteLimiter allows burst calls per rolling window.
 type deleteLimiter struct {
 	mu   sync.Mutex
@@ -131,7 +133,7 @@ func (b whatsmeowDeleteBackend) resolve(ctx context.Context, jid types.JID) (typ
 			continue
 		}
 		if id.User == b.client.Store.ID.User || id.User == b.client.Store.LID.User {
-			return types.EmptyJID, false, errors.New("this is your own chat")
+			return types.EmptyJID, false, errOwnChat
 		}
 		contact, err := b.client.Store.Contacts.GetContact(ctx, id)
 		if err != nil {

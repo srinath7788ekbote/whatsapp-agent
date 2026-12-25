@@ -30,6 +30,9 @@
       your own computer and your own Windows account.
     * When you ask an AI to sort chats, it reads their text. Links, numbers
       and codes are masked first, but names and topics are not.
+    * The live ad watcher is off until you start it. It then sends new
+      messages from unsaved senders to Claude, masked in the same way.
+      It is a one-week trial that only makes a list and deletes nothing.
     * It links to WhatsApp as an unofficial device. WhatsApp's terms do not
       allow that, and there is a small risk that your number gets blocked.
     * To stop: WhatsApp > Settings > Linked devices > log out the agent.

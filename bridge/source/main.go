@@ -3283,6 +3283,8 @@ func main() {
 	startRESTServer(client, messageStore, port, bridgeToken, allowedMediaRoots, connection)
 	connection.start()
 	defer connection.close()
+	go runListChange(client, logger) // does nothing unless the owner asked (see chat_list.go)
+	go runListAuto(client, logger)   // off unless -ListAuto (see chat_list_auto.go)
 
 	// Create a channel to keep the main goroutine alive
 	exitChan := make(chan os.Signal, 1)

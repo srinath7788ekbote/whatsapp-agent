@@ -173,7 +173,9 @@ def load_chats(cfg: Config, store: Store, include_saved: bool = False) -> list[d
                 "bucket": bucket,
                 "kind": kind,
                 "phone": who if kind == "direct" and not hidden else "",
+                "person": who,
                 "saved": saved,
+                "business": entry.get("business_name", ""),
                 "name": entry.get("push_name") or entry.get("business_name") or title,
                 "archived": who in archived_people,
                 "synced": synced,
@@ -662,6 +664,18 @@ def main(argv: list[str], cfg: Config) -> int:
     delete.add_argument("--limit", type=int, default=5)
     delete.add_argument("--skip", action="append", default=[], help="leave out this profile name")
     delete.add_argument("--yes", action="store_true", help="really delete; needs the user's yes")
+    live = sub.add_parser("watch", help="one-week trial: judge new messages live, delete nothing")
+    live.add_argument("--once", action="store_true", help="check one time and stop")
+    sub.add_parser("watch-report", help="what the watcher would delete, keep or ask")
+    reply = sub.add_parser("watch-answer", help="save the user's answer about one sender")
+    reply.add_argument("id")
+    reply.add_argument("choice", choices=("keep", "ads can go"))
+    sub.add_parser("lists", help="plan who goes into the WhatsApp lists Orders, Saved, Unknown")
+    place = sub.add_parser("lists-set", help="put one chat into the list the user named")
+    place.add_argument("id")
+    place.add_argument("list", choices=("Orders", "Saved", "Unknown"))
+    keep = sub.add_parser("lists-watch", help="keep the plan for run-bridge.ps1 -ListAuto current")
+    keep.add_argument("--once", action="store_true", help="look one time and stop")
     args = parser.parse_args(argv)
     if args.cmd == "banner":
         print(banner_text())
@@ -670,7 +684,23 @@ def main(argv: list[str], cfg: Config) -> int:
         print(guide_text())
         print_rules(cfg)
         return 0
+    from . import lists, watch  # both import this module
+
     try:
+        if args.cmd == "watch":
+            try:
+                return watch.watch(cfg, args.once)
+            except KeyboardInterrupt:
+                print("Stopped. Start it again to carry on; the end date stays.")
+                return 0
+        if args.cmd == "lists-watch":
+            try:
+                return lists.watch_lists(cfg, args.once)
+            except KeyboardInterrupt:
+                return 0
+        if args.cmd == "watch-report":
+            print(watch.report(cfg))
+            return 0
         if args.cmd == "add-rule":
             print("\n".join(f"- {r}" for r in add_rule(cfg, args.text)))
             return 0
@@ -683,6 +713,12 @@ def main(argv: list[str], cfg: Config) -> int:
                 cmd_read(cfg, store, args.limit, max(4, args.per_chat))
             elif args.cmd == "save":
                 cmd_save(cfg, store)
+            elif args.cmd == "watch-answer":
+                print(watch.answer(cfg, store, args.id, args.choice))
+            elif args.cmd == "lists":
+                lists.cmd_lists(cfg, store)
+            elif args.cmd == "lists-set":
+                lists.choose(cfg, store, args.id, args.list)
             elif args.cmd == "unread":
                 cmd_unread(cfg, store, max(1, args.per_chat))
             elif args.cmd == "delete":

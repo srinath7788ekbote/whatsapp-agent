@@ -1,6 +1,8 @@
 package main
 
 import (
+	"strings"
+
 	waProto "go.mau.fi/whatsmeow/binary/proto"
 )
 
@@ -15,25 +17,36 @@ func templateText(tpl *waProto.TemplateMessage) string {
 	for _, h := range []*waProto.TemplateMessage_HydratedFourRowTemplate{
 		tpl.GetHydratedTemplate(), tpl.GetHydratedFourRowTemplate(),
 	} {
-		if t := firstNonEmpty(h.GetHydratedContentText(), h.GetHydratedTitleText(), h.GetHydratedFooterText()); t != "" {
+		if t := joinNonEmpty(h.GetHydratedTitleText(), h.GetHydratedContentText(), h.GetHydratedFooterText()); t != "" {
 			return t
 		}
 	}
 	return interactiveText(tpl.GetInteractiveMessageTemplate())
 }
 
-// interactiveText returns the body of an interactive message, else its title or
-// footer, else the text of the first carousel card that has any.
+// interactiveText returns the title, body and footer of an interactive message,
+// else the text of the first carousel card that has any.
 func interactiveText(ia *waProto.InteractiveMessage) string {
-	if t := firstNonEmpty(ia.GetBody().GetText(), ia.GetHeader().GetTitle(), ia.GetFooter().GetText()); t != "" {
+	if t := joinNonEmpty(ia.GetHeader().GetTitle(), ia.GetBody().GetText(), ia.GetFooter().GetText()); t != "" {
 		return t
 	}
 	for _, card := range ia.GetCarouselMessage().GetCards() {
-		if t := firstNonEmpty(card.GetBody().GetText(), card.GetHeader().GetTitle()); t != "" {
+		if t := joinNonEmpty(card.GetHeader().GetTitle(), card.GetBody().GetText()); t != "" {
 			return t
 		}
 	}
 	return ""
+}
+
+// joinNonEmpty puts each non-empty value on its own line.
+func joinNonEmpty(values ...string) string {
+	var parts []string
+	for _, v := range values {
+		if v != "" {
+			parts = append(parts, v)
+		}
+	}
+	return strings.Join(parts, "\n")
 }
 
 func firstNonEmpty(values ...string) string {

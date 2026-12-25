@@ -42,3 +42,29 @@ func TestExtractTextContent_BusinessFormats(t *testing.T) {
 		})
 	}
 }
+
+// The footer of an ad ("Reply STOP ...") is its clearest sign, so it must not get lost.
+func TestExtractTextContent_KeepsTitleBodyAndFooter(t *testing.T) {
+	const want = "Title\nBody\nReply STOP to opt out"
+	title, body, footer := proto.String("Title"), proto.String("Body"), proto.String("Reply STOP to opt out")
+	interactive := &waProto.InteractiveMessage{
+		Header: &waProto.InteractiveMessage_Header{Title: title},
+		Body:   &waProto.InteractiveMessage_Body{Text: body},
+		Footer: &waProto.InteractiveMessage_Footer{Text: footer},
+	}
+	hydrated := &waProto.TemplateMessage_HydratedFourRowTemplate{
+		Title:               &waProto.TemplateMessage_HydratedFourRowTemplate_HydratedTitleText{HydratedTitleText: "Title"},
+		HydratedContentText: body,
+		HydratedFooterText:  footer,
+	}
+	for name, msg := range map[string]*waProto.Message{
+		"interactive": {InteractiveMessage: interactive},
+		"template":    {TemplateMessage: &waProto.TemplateMessage{HydratedTemplate: hydrated}},
+		"template_interactive": {TemplateMessage: &waProto.TemplateMessage{
+			Format: &waProto.TemplateMessage_InteractiveMessageTemplate{InteractiveMessageTemplate: interactive}}},
+	} {
+		if got := extractTextContent(msg); got != want {
+			t.Errorf("%s: got %q, want %q", name, got, want)
+		}
+	}
+}

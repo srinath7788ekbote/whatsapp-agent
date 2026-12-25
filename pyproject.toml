@@ -1,6 +1,6 @@
 [project]
 name = "whatsapp-agent"
-version = "0.3.0"
+version = "0.4.0"
 description = "Sorts your WhatsApp chats on your own computer: keeps what matters, suggests what to delete, and asks you about the rest. Read-only MCP server."
 readme = "README.md"
 license = "MIT"
