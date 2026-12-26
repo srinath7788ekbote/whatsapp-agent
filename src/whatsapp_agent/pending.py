@@ -137,6 +137,13 @@ def writes_like_a_bank(chat: dict[str, Any], cfg: Config) -> bool:
     return not chat["saved"] and hits >= 2 and 2 * hits >= len(texts)
 
 
+def closed_to_ai(chat: dict[str, Any], cfg: Config) -> bool:
+    """A bank or another protected chat: its name may be told, its text is never read out."""
+    named = cfg.is_protected_name(chat["saved"], chat["name"], chat["business"])
+    bank = chat["kind"] != "group" and writes_like_a_bank(chat, cfg)
+    return chat["bucket"] == "protected" or named or bank
+
+
 def collect(
     cfg: Config, store: Store, days: int, now: datetime | None = None
 ) -> tuple[list[dict[str, Any]], list[str]]:
@@ -157,8 +164,7 @@ def collect(
             continue
         group = c["kind"] == "group"
         name = clean(c["saved"] or c["name"]) or "(no name)"
-        named = cfg.is_protected_name(c["saved"], c["name"], c["business"])
-        if c["bucket"] == "protected" or named or (not group and writes_like_a_bank(c, cfg)):
+        if closed_to_ai(c, cfg):
             closed.append(f"{name} ({local_time(todo[-1]['ts_epoch']):%d %b})")
             continue
         shown = todo[-8:] if group else c["msgs"][-max(6, min(len(todo) + 2, 12)) :]

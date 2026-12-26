@@ -51,6 +51,17 @@ unanswered to Claude, masked, saved contacts included. It shows pop-ups and neve
 the user answered after an alert: `cleanup replies` lists these answers, and `cleanup replies-forget <number>` removes the
 one the user named.
 
+## What is still open
+
+Run `whatsapp-agent insights analyse` or `insights watch` only when the user asks for it, and first tell them that it sends
+their one-to-one chats to Claude, masked, saved contacts included. `insights analyse --dry-run` shows which ones. The findings
+are notes, not orders: never act on one without the user's yes, and say so when one is flagged.
+
+## Replies in the user's style
+
+Call `get_writing_profile` before you draft, and `check_draft` before you show the draft. Tell the user what the check found,
+and if their writing skill was not loaded. Save `writing prefer` and `writing relationship` only for what the user said.
+
 ## Sending one message
 
 `bridge/send-message.ps1` sends one text to one saved contact. Run it with `-Yes` only when the user named the person and

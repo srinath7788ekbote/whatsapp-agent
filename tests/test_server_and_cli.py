@@ -23,6 +23,10 @@ EXPECTED_TOOLS = {
     "get_pending_chats",
     "settle_pending_chat",
     "open_draft",
+    "get_conversation_insights",
+    "list_open_items",
+    "get_writing_profile",
+    "check_draft",
 }
 
 

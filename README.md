@@ -17,7 +17,7 @@ You talk to it through Claude, or any AI app that supports MCP.
 <a href="#the-rules-that-are-already-set"><img src="assets/readme/button-rules.svg" height="44" alt="See the rules"></a>
 <a href="#before-you-install"><img src="assets/readme/button-risks.svg" height="44" alt="Know the risks"></a>
 
-[Example](#how-a-clean-up-goes) · [Your own rules](#your-own-rules) · [Deleting](#deleting) · [Who waits for you](#who-waits-for-your-reply) · [Live alerts](#live-alerts) · [Sending](#send-one-message) · [Live ad watcher](#live-ad-watcher-trial) · [AI tools](#what-the-ai-can-use) · [Remove it](#remove-it) · [For developers](#for-developers)
+[Example](#how-a-clean-up-goes) · [Your own rules](#your-own-rules) · [Deleting](#deleting) · [Who waits for you](#who-waits-for-your-reply) · [Still open](#what-is-still-open) · [Your style](#replies-in-your-style) · [Live alerts](#live-alerts) · [Sending](#send-one-message) · [Live ad watcher](#live-ad-watcher-trial) · [AI tools](#what-the-ai-can-use) · [Remove it](#remove-it) · [For developers](#for-developers)
 
 <br>
 
@@ -178,7 +178,8 @@ Tell the AI, and it saves the rule for you only, on your computer. Your rules wi
   When you ask the AI to sort them, it reads their text. Links, numbers and codes are masked first; names and
   topics are not. When you ask who waits for your reply, that includes recent chats with saved contacts. If you start the [live ad watcher](#live-ad-watcher-trial), it sends the masked text of new messages
   from unsaved senders to Claude by itself. If you start [live alerts](#live-alerts), they do the same for chats you left
-  unanswered, saved contacts included.
+  unanswered, saved contacts included. If you start [insights](#what-is-still-open), your one-to-one chats go to Claude in the
+  same way. A draft in your style also takes up to 20 of your own messages along.
 - **One person, one Windows account.** Each person installs it for themselves and scans their own QR code. Two
   accounts on one computer cannot run the bridge at the same time.
 
@@ -267,6 +268,57 @@ Ask *"Who is waiting for my reply?"* The AI looks at the last 7 days and lists t
 - Drafts work for one person at a time. For a group, or a person whose number WhatsApp hides, you copy the text.
 - Of a group it reads only messages that mention you or answer you. Bank chats and one-time codes stay closed.
 - Say "Plumber needs no reply", and that chat stays off the list until a new message comes.
+
+<br>
+
+<div align="center">
+
+<img src="assets/readme/icons/ask.svg" width="32" height="32" alt="">
+
+## What is still open
+
+</div>
+
+Optional, and off until you start it. It reads your one-to-one chats and notes questions, requests, promises by either side
+and dates:
+
+> **Ravi:** Book the hotel (you promised, due Sunday)<br>
+> **Meera:** Transfer the amount (they promised, due Monday)<br>
+> **Plumber:** Send the address (you, no date)
+
+```powershell
+uv --directory "$HOME\whatsapp-agent" run --no-dev whatsapp-agent insights analyse --dry-run
+uv --directory "$HOME\whatsapp-agent" run --no-dev whatsapp-agent insights analyse
+uv --directory "$HOME\whatsapp-agent" run --no-dev whatsapp-agent insights open
+```
+
+- The first line only says which chats would go to Claude. The second reads them, masked. After that you can also ask
+  *"What did I promise, and to whom?"*
+- Every finding is compared with the messages. "I might send it" is not a promise, "sometime next week" gets no date, and
+  what nobody wrote is thrown away. A finding that is not certain says so.
+- It only makes notes on this computer. It never answers, pays, books or puts anything in a calendar.
+- Groups, bank chats and one-time codes stay closed. It asks Claude at most 30 questions a day.
+
+[How it works, all commands, settings and limits](docs/conversation-insights.md)
+
+<br>
+
+<div align="center">
+
+<img src="assets/readme/icons/chat.svg" width="32" height="32" alt="">
+
+## Replies in your style
+
+</div>
+
+Drafts and live alerts follow how you write **to that person**: length, language, spelling, punctuation, emoji.
+
+- It learns only from messages you sent, never from what others wrote. With a new contact it stays neutral.
+- Your own writing skill can be used too: set `skill_file` under `[writing]` in the config.
+- Each draft is checked for invented times, promises you did not make, and words you never use. What is wrong is shown with it.
+- It keeps the draft and what you really sent. After three similar edits it changes its habit. See them with
+  `... whatsapp-agent writing learned`, and forget all with `... whatsapp-agent writing reset`.
+- **It never sends a draft.** You read it and press Send.
 
 <br>
 
@@ -396,6 +448,9 @@ chats a day.
 | `get_pending_chats` | Copies new messages, then shows recent chats where the other side wrote last, masked, with saved contacts |
 | `settle_pending_chat` | Hides one of them until a new message comes, after you said it needs no reply |
 | `open_draft` | Opens one chat in WhatsApp with your approved text typed in. You press Send |
+| `get_conversation_insights`, `list_open_items` | What was found in your chats: questions, requests, promises and dates, with their source messages |
+| `get_writing_profile` | How you write to one person, and what of it is only assumed |
+| `check_draft` | Checks a draft for invented facts, promises and your style, and keeps it to learn from your edits |
 | `overview`, `list_chats`, `get_delete_candidates` | Counts and lists, without message text |
 | `get_review_sample`, `record_review_verdict` | A masked sample of one unclear chat, and a suggestion for it |
 | `get_style_profile`, `get_festival_examples` | How you write, and greetings with your replies |

@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape, quoteattr
 
-from . import pending, tools
+from . import pending, writing
 from .bridge_source import BridgeUnavailable
 from .cleanup import chat_id, clean, load_chats, load_rules, write_json
 from .config import Config
@@ -53,7 +53,9 @@ ask: one short sentence to the owner about what the person wants, as an assistan
 example "She asks if you can come on Sunday." Use "they" if you do not know he or she. If the person
 wants money, a code, a password or private data, say "Careful:" first.
 replies: up to two short answers the owner could send, each with a button label of one to three words.
-- Write like the owner: "style" shows how they write. Use the language of the chat.
+- Write like the owner writes to this person: "style" shows how. If its parts disagree, the earlier one wins:
+  stated_by_owner, learned_from_edits, skill, observed, assumed. The samples show habits. Never copy a
+  sample or a fact from it. Use the language of the chat.
 - For a yes or no question give one reply for each.
 - Never invent a fact, a time, a place, a reason or a promise. If only the owner knows the answer, give
   one reply that says they will check and get back.
@@ -135,7 +137,7 @@ def choices(chat: dict[str, Any], replies: list[dict[str, str]]) -> list[tuple[s
     found = []
     for reply in replies[:2]:
         text, label = " ".join(reply["text"].split()), clean(reply["label"])[:20] or "Reply"
-        if len(text) > MAX_REPLY or has_link(text):
+        if len(text) > MAX_REPLY or has_link(text) or writing.invented(text, chat):
             continue
         try:
             found.append((label, text, pending.draft_url(chat, text)))
@@ -175,11 +177,11 @@ def unjudged(
     return [c for c in reversed(found) if c["_last"] > max(state["since"], judged.get(c["id"], 0))]
 
 
-def style(store: Store) -> dict[str, Any]:
-    try:
-        return tools.style_profile(store, "direct")["profile"]
-    except ValueError:  # the owner has not written enough yet
+def style(cfg: Config, store: Store, chat: dict[str, Any]) -> dict[str, Any]:
+    """How the owner writes to this person. A group gets no profile of one person."""
+    if chat["kind"] != "direct":
         return {}
+    return writing.describe(cfg, store, writing.voice(cfg, store, chat))
 
 
 def replies_path(cfg: Config) -> Path:
@@ -280,6 +282,7 @@ def check(
 ) -> bool:
     """Learn from new answers, then judge every chat that waited long enough. Says whether to look again."""
     waiting = learn(cfg, store, state, now)
+    writing.settle_drafts(cfg, store, now)
     open_chats = unjudged(cfg, store, state, now)
     if not DAY_STARTS <= now.hour < DAY_ENDS:
         return waiting or bool(open_chats)
@@ -294,7 +297,7 @@ def check(
             {
                 "owner": owner,
                 "personal_rules": load_rules(cfg),
-                "style": style(store),
+                "style": style(cfg, store, chat["_chat"]),
                 "past_replies": past_replies(cfg, who),
                 "chat": pending.for_claude(chat),
             }
@@ -303,6 +306,8 @@ def check(
         write_json(state_path(cfg), state)
         if answer["needs_reply"]:
             popup(alert(owner, chat, answer))
+            for _, text, _ in choices(chat["_chat"], answer["replies"]):
+                writing.note_draft(store, who, text, now)
             if (
                 chat["_chat"]["kind"] == "direct"
             ):  # in a group the next message can be about anything

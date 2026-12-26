@@ -1,4 +1,4 @@
-"""Command line: whatsapp-agent init-config | doctor | sync | classify | profile | export | run | show | decide | cleanup | connect."""
+"""Command line: whatsapp-agent init-config | doctor | sync | classify | profile | export | run | show | decide | cleanup | insights | writing | connect."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from . import cleanup, connect, tools
+from . import cleanup, connect, insights, tools, writing
 from .bridge_source import BridgeSource, BridgeUnavailable, connect_readonly
 from .classify import BUCKETS, classify_all
 from .config import EXAMPLE_CONFIG, Config, default_config_path, load_config
@@ -157,10 +157,25 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--note", default=None)
     p = sub.add_parser("cleanup", help="clean-up list; see `cleanup --help`", add_help=False)
     p.add_argument("rest", nargs=argparse.REMAINDER)
+    p = sub.add_parser(
+        "insights",
+        help="what people ask, promise and wait for; see `insights --help`",
+        add_help=False,
+    )
+    p.add_argument("rest", nargs=argparse.REMAINDER)
+    p = sub.add_parser(
+        "writing",
+        help="how you write to each person, and drafts in that style; see `writing --help`",
+        add_help=False,
+    )
+    p.add_argument("rest", nargs=argparse.REMAINDER)
     sub.add_parser("connect", help="add the MCP server to the Claude apps on this computer")
-    # REMAINDER does not take options first, so hand everything after `cleanup` over by hand.
+    # REMAINDER does not take options first, so hand everything after these commands over by hand.
     argv = list(sys.argv[1:] if argv is None else argv)
-    cut = argv.index("cleanup") + 1 if "cleanup" in argv else len(argv)
+    cut = min(
+        (argv.index(c) + 1 for c in ("cleanup", "insights", "writing") if c in argv),
+        default=len(argv),
+    )
     args = parser.parse_args(argv[:cut])
 
     if args.cmd == "connect":
@@ -187,6 +202,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.cmd == "cleanup":
             return cleanup.main(argv[cut:], cfg)
+        if args.cmd == "insights":
+            return insights.main(argv[cut:], cfg)
+        if args.cmd == "writing":
+            return writing.main(argv[cut:], cfg)
         with Store(cfg.store_path) as store:
             if args.cmd in ("sync", "run"):
                 _sync(cfg, store)

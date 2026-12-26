@@ -1,7 +1,7 @@
 [project]
 name = "whatsapp-agent"
-version = "0.6.0"
-description = "Sorts your WhatsApp chats on your own computer: keeps what matters, suggests what to delete, tells you who waits for a reply, and asks you about the rest. Read-only MCP server."
+version = "0.7.0"
+description = "Sorts your WhatsApp chats on your own computer: keeps what matters, suggests what to delete, tells you who waits for a reply and what is still open, and asks you about the rest. Read-only MCP server."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"

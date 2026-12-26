@@ -6,6 +6,7 @@
     Reads a copy of your WhatsApp chats on this computer, sorts them, and
     tells you what can be deleted. It never marks anything as read.
     It can tell you who waits for your answer and open a draft in WhatsApp.
+    It can note what is still open or promised in your chats.
     A message goes out only after your yes to the person and the exact text.
 
   RULES THAT ARE ALREADY SET
@@ -42,6 +43,10 @@
       unanswered to Claude, masked, saved contacts included, and show you a
       pop-up. Others who see your screen can read it. They remember what you
       answered and show it to Claude next time, so that it can offer it again.
+    * Insights are off until you start them. They then send your one-to-one
+      chats to Claude, masked, saved contacts included, and keep notes about
+      questions, promises and dates on this computer. Drafts in your style
+      also take some of your own messages along.
     * It links to WhatsApp as an unofficial device. WhatsApp's terms do not
       allow that, and there is a small risk that your number gets blocked.
       Sending a message through it is riskier than only reading.

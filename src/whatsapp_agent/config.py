@@ -81,6 +81,16 @@ def _path(value: object, default: Path) -> Path:
     return Path(os.path.expanduser(os.path.expandvars(str(value))))
 
 
+def _setting(env: str, section: dict, key: str, default: object) -> object:
+    """An environment variable first, then the config file, then the default."""
+    value = os.environ.get(env, "").strip()
+    return value or section.get(key, default)
+
+
+def _yes(value: object) -> bool:
+    return str(value).strip().lower() in ("1", "true", "yes", "on")
+
+
 def digits(value: str) -> str:
     return re.sub(r"\D", "", value or "")
 
@@ -96,6 +106,17 @@ def _protected_number(value: object) -> str:
 
 
 @dataclass(frozen=True)
+class InsightSettings:
+    """How conversations are analysed. Nothing is analysed until the owner starts it."""
+
+    provider: str = "claude-code"
+    model: str = "sonnet"
+    timezone: str = "Asia/Kolkata"
+    daily_limit: int = 30
+    verify: bool = False
+
+
+@dataclass(frozen=True)
 class Config:
     bridge_messages_db: Path
     bridge_whatsmeow_db: Path
@@ -106,6 +127,9 @@ class Config:
     protected_name_patterns: tuple[re.Pattern[str], ...] = ()
     relationships: dict[str, tuple[str, ...]] = field(default_factory=dict)
     source_path: Path | None = None
+    insights: InsightSettings = InsightSettings()
+    style_skill: str = ""  # path or pattern of the owner's own writing skill
+    style_section: str = "WhatsApp"
 
     def is_protected_number(self, phone: str) -> bool:
         """True for a listed number; one typed without its country code matches by its ending."""
@@ -139,6 +163,8 @@ def load_config(path: Path | None = None) -> Config:
     store = raw.get("store", {})
     protected = raw.get("protected", {})
     rel = raw.get("relationships", {})
+    insights = raw.get("insights", {})
+    writing = raw.get("writing", {})
 
     data_dir = default_data_dir()
     messages_db = _path(bridge.get("messages_db"), default_bridge_dir() / "store" / "messages.db")
@@ -160,6 +186,15 @@ def load_config(path: Path | None = None) -> Config:
             str(label): tuple(str(x) for x in members) for label, members in rel.items()
         },
         source_path=path,
+        insights=InsightSettings(
+            provider=str(_setting("WHATSAPP_AGENT_PROVIDER", insights, "provider", "claude-code")),
+            model=str(_setting("WHATSAPP_AGENT_MODEL", insights, "model", "sonnet")),
+            timezone=str(_setting("WHATSAPP_AGENT_TIMEZONE", insights, "timezone", "Asia/Kolkata")),
+            daily_limit=int(_setting("WHATSAPP_AGENT_DAILY_LIMIT", insights, "daily_limit", 30)),
+            verify=_yes(_setting("WHATSAPP_AGENT_VERIFY", insights, "verify", False)),
+        ),
+        style_skill=str(_setting("WHATSAPP_AGENT_STYLE_SKILL", writing, "skill_file", "")),
+        style_section=str(writing.get("skill_section", "WhatsApp")),
     )
 
 
@@ -192,4 +227,20 @@ extend_defaults = true
 family = []
 friends = []
 work = []
+managers = []
+leadership = []
+
+[insights]
+# What `whatsapp-agent insights` uses. Each line also has an environment variable, which wins:
+# WHATSAPP_AGENT_PROVIDER, _MODEL, _TIMEZONE, _DAILY_LIMIT and _VERIFY.
+# provider = 'claude-code'   # Claude Code on this computer, or 'mock' for a trial without AI
+# model = 'sonnet'
+# timezone = 'Asia/Kolkata'  # "tomorrow" is counted in this time zone
+# daily_limit = 30           # questions to the AI per day
+# verify = false             # true asks a second time about doubtful findings
+
+[writing]
+# Your own writing skill, if you have one. A * is allowed; the newest match is used.
+# skill_file = '%USERPROFILE%\.claude\skills\my-style\SKILL.md'
+# skill_section = 'WhatsApp'  # only this "## " part of the file is used
 """

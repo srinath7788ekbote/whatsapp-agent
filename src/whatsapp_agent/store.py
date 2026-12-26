@@ -75,6 +75,63 @@ CREATE TABLE IF NOT EXISTS festival_examples (
     wish_at      TEXT,
     PRIMARY KEY (chat_jid, wish_id)
 );
+-- What the analysis found. It points at messages and never changes them.
+CREATE TABLE IF NOT EXISTS insight_conversations (
+    conversation_id   TEXT PRIMARY KEY,
+    summary           TEXT NOT NULL,
+    summary_at        TEXT NOT NULL,
+    last_message_id   TEXT NOT NULL,
+    window_hash       TEXT NOT NULL,
+    validation_status TEXT NOT NULL CHECK (validation_status IN ('valid', 'flagged')),
+    validation_errors TEXT NOT NULL,
+    model             TEXT NOT NULL,
+    schema_version    TEXT NOT NULL,
+    analysed_at       TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS insight_items (
+    item_id         TEXT PRIMARY KEY,
+    conversation_id TEXT NOT NULL REFERENCES insight_conversations ON DELETE CASCADE,
+    type            TEXT NOT NULL,
+    owner           TEXT NOT NULL,
+    status          TEXT NOT NULL,
+    due_date        TEXT,
+    validation      TEXT NOT NULL CHECK (validation IN ('valid', 'flagged')),
+    by_owner        INTEGER NOT NULL DEFAULT 0,
+    item            TEXT NOT NULL,
+    created_at      TEXT NOT NULL,
+    updated_at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_insight_items_open ON insight_items (status, owner);
+CREATE TABLE IF NOT EXISTS insight_sources (
+    item_id    TEXT NOT NULL REFERENCES insight_items ON DELETE CASCADE,
+    chat_jid   TEXT NOT NULL,
+    message_id TEXT NOT NULL,
+    role       TEXT NOT NULL CHECK (role IN ('source', 'settled')),
+    PRIMARY KEY (item_id, chat_jid, message_id, role)
+);
+-- One row for each look at a conversation, also for an answer that was thrown away.
+CREATE TABLE IF NOT EXISTS insight_runs (
+    id              INTEGER PRIMARY KEY,
+    conversation_id TEXT NOT NULL,
+    window_hash     TEXT NOT NULL,
+    status          TEXT NOT NULL CHECK (status IN ('valid', 'flagged', 'rejected')),
+    errors          TEXT NOT NULL,
+    model           TEXT NOT NULL,
+    at              TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS writing_people (
+    conversation_id TEXT PRIMARY KEY,
+    profile         TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS writing_drafts (
+    id              INTEGER PRIMARY KEY,
+    conversation_id TEXT NOT NULL,
+    draft           TEXT NOT NULL,
+    final           TEXT,
+    outcome         TEXT CHECK (outcome IN ('same', 'edited', 'other')),
+    shown_at        INTEGER NOT NULL,
+    settled_at      INTEGER
+);
 CREATE TABLE IF NOT EXISTS meta (
     key   TEXT PRIMARY KEY,
     value TEXT

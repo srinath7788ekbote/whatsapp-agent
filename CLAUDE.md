@@ -12,6 +12,8 @@ This file is for changing the code. The owner's own notes are in `CLAUDE.local.m
 | Sorting chats into WhatsApp lists | built: plan and fill; automatic with `-ListAuto`, off by default |
 | Who waits for a reply, and drafts that the owner sends by hand | built |
 | Live alerts: a pop-up when a chat waits for the owner, with a reply to choose | built, off until started |
+| Conversation insights: questions, requests, promises and dates, checked against the messages | built, off until started; groups are left out |
+| Drafts in the owner's style for each person, checked, learning from edits | built; every draft waits for the owner |
 | Sending one approved text to one saved contact | built, one message for each start of the bridge |
 | Festival replies (draft first) | not built |
 
@@ -65,6 +67,12 @@ still true, so read those yourself.
   whole reply, and every text in it is escaped. It never sends, settles a chat or saves a rule.
   It learns only from messages the owner sent themselves after an alert in a one-to-one chat, never from other people's
   text, and leaves out an answer that `clean()` would mask. The owner can list and remove what it learned.
+- `insights.py` reads one-to-one chats, never groups or protected ones, and only after the owner started it. It analyses, checks
+  and stores in its own tables, and never acts on a finding: no sending, no draft, no payment, no calendar. An answer of the AI is
+  only a claim: `insight_check.py` may drop it or make it weaker, never stronger. A rejected answer is never saved.
+  Logs and error codes hold no names and no message text.
+- `writing.py` learns style only from `from_me = 1` messages and from the owner's edits of drafts, and one edit teaches nothing. It
+  never sends. What the owner stated, what was observed and what is assumed stay apart, and a missing writing skill is always said.
 - `server.py` exposes no tool that sends or deletes. `tests/test_server_and_cli.py::test_mcp_exposes_only_read_tools`
   pins the tool list; adding a tool means updating that test on purpose.
 - A Claude suggestion (`record_review_verdict`) only applies to review-bucket chats and only to

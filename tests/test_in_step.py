@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 import whatsapp_agent
-from whatsapp_agent import cleanup, server
+from whatsapp_agent import cleanup, insight_models, server
 
 ROOT = Path(__file__).parent.parent
 README = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -81,6 +81,13 @@ def test_setup_package_is_current():
         packed = {n.replace("\\", "/"): z.read(n) for n in z.namelist()}
     old = [name for name, path in want.items() if packed.get(name) != path.read_bytes()]
     assert not old, "run setup/build-package.ps1; these changed since the last package"
+
+
+def test_the_example_in_the_docs_has_the_real_shape():
+    text = (ROOT / "docs" / "conversation-insights.md").read_text(encoding="utf-8")
+    _, answer, shown = re.findall(r"```json\n(.*?)```", text, re.DOTALL)
+    insight_models.Found.model_validate_json(answer)
+    insight_models.ConversationInsight.model_validate_json(shown)
 
 
 def shared_files() -> list[Path]:
